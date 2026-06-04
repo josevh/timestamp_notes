@@ -18,27 +18,37 @@ const PREFIXES = {
     '=': '',
 };
 
-const AVAILBLE_DIMENSIONS = [
-    'Analysis',
-    'Troubleshooting',
-    'Code Fluency',
-    'Code Maintainability',
-    'Technical Design',
-    'Domain Specific Knowledge',
-    'Curiosity',
-    'Awareness',
-    'Mentorship',
-    'Empathy',
-    'Communication',
-    'Collaboration',
-    'Community Building',
-    'Team Effectiveness',
-    'Economic Empowerment',
-    "Understanding Someone's Struggle",
-    "Seeking Divergent Perspectives",
-    "Taking Principled Risks",
-    "Inventing and Learning",
-];
+const DIMENSION_GROUPS = {
+    'Ability to design, build, and operate software': [
+        'Analysis',
+        'Troubleshooting',
+        'Code Fluency',
+        'Code Maintainability',
+        'Technical Design',
+        'Domain Specific Knowledge',
+    ],
+    'Ability to learn and teach': [
+        'Curiosity',
+        'Awareness',
+        'Mentorship',
+    ],
+    'Ability to work and build a team': [
+        'Empathy',
+        'Communication',
+        'Collaboration',
+        'Community Building',
+        'Team Effectiveness',
+    ],
+    'Alignment with company purpose and operating principles': [
+        'Economic Empowerment',
+        "Understanding Someone's Struggle",
+        'Seeking Divergent Perspectives',
+        'Taking Principled Risks',
+        'Inventing and Learning',
+    ],
+};
+
+const AVAILBLE_DIMENSIONS = Object.values(DIMENSION_GROUPS).flat();
 
 const QUESTIONS = {
     technical_pairing: [
@@ -275,7 +285,20 @@ const QUESTIONS = {
             'Q&A Past Experience', 'Q&A Leadership', 'Other']
     };
 
+function renderDimensionTable() {
+    const groups = Object.entries(DIMENSION_GROUPS);
+    const headers = groups.map(([name]) => `<th>${name}</th>`).join('');
+    const cells = groups.map(([, dims]) => {
+        const items = dims.map(d => `<li>${d}</li>`).join('');
+        return `<td><ul>${items}</ul></td>`;
+    }).join('');
+    $('#dimensions-table').html(
+        `<table style="border:1px solid black; border-spacing:5px"><tr>${headers}</tr><tr>${cells}</tr></table>`
+    );
+}
+
 $(function() {
+    renderDimensionTable();
     $('#notes-form').on('submit', function() {
         let noteText = $('#note-text').val();
         if (noteText == undefined || noteText == '') {
