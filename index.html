@@ -3,6 +3,7 @@
 		<title>Timestamp Notes</title>
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 		<link rel="stylesheet" type="text/css" href="css/notes.css">
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 		<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 	</head>
 	<body>
@@ -79,6 +80,7 @@
 						<div class="d-flex align-items-baseline gap-2 mb-2 pb-2 border-bottom">
 							<strong class="fs-6">{{ interview.name }}</strong>
 							<span :class="['badge', interview.isCurrent ? 'bg-success' : 'bg-secondary', 'saved-candidate-timestamp']">{{ interview.timestamp }}</span>
+							<button class="btn btn-sm btn-outline-danger ms-auto" @click="deleteInterview(interview)" title="Delete interview"><i class="bi bi-trash"></i></button>
 						</div>
 						<ul v-for="field in FIELDS" :key="field" class="list-unstyled">
 							<li v-for="(item, i) in normalizeField(interview.fields[field])" :key="i" v-html="item.innerHtml"></li>

@@ -394,5 +394,19 @@ createApp({
         handleBlur() {
             setTimeout(() => { this.acShow = false; }, 150);
         },
+
+        deleteInterview(interview) {
+            if (!confirm(`Delete interview for "${interview.name}"?`)) return;
+            if (interview.isCurrent) {
+                this.currentInterviewName = '';
+                this.clearFields();
+            } else {
+                const idx = this.savedNotes.indexOf(interview);
+                if (idx !== -1) {
+                    this.savedNotes.splice(idx, 1);
+                    localStorage.setItem('savedNotes', JSON.stringify(this.savedNotes));
+                }
+            }
+        },
     },
 }).mount('#app');
