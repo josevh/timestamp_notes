@@ -28,3 +28,56 @@ th {
 ul {
     padding-inline-start: 20px;
 }
+
+.saved-candidate {
+    margin-bottom: 16px;
+}
+
+.saved-candidate-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #ddd;
+}
+
+.saved-candidate-name {
+    font-size: 16px;
+}
+
+.saved-candidate-timestamp {
+    font-size: 11px;
+}
+
+.ac-wrapper {
+    position: relative;
+}
+
+.ac-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-top: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    z-index: 1000;
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.ac-dropdown li {
+    padding: 5px 10px;
+    cursor: pointer;
+}
+
+.ac-dropdown li:hover,
+.ac-dropdown li.active {
+    background: #428bca;
+    color: #fff;
+}

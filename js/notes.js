@@ -1,4 +1,6 @@
-const FIELDS = [ 'name',  'overview', 'next-steps', 'pros', 'cons', 'mehs', 'other', 'notes', ]
+const { createApp } = Vue;
+
+const FIELDS = ['name', 'overview', 'next-steps', 'pros', 'cons', 'mehs', 'other', 'notes'];
 
 const SPECIAL_CHARACTERS = {
     '++': 'pros',
@@ -7,7 +9,7 @@ const SPECIAL_CHARACTERS = {
     '-': 'cons',
     '~': 'mehs',
     '=': 'overview',
-}
+};
 
 const PREFIXES = {
     '+': '[+] ',
@@ -53,307 +55,320 @@ const AVAILBLE_DIMENSIONS = Object.values(DIMENSION_GROUPS).flat();
 const QUESTIONS = {
     technical_pairing: [
         {
-          title: 'Interview Type',
-          value: 'Technical Pairing\n',
-          field: 'overview'
+            title: 'Interview Type',
+            value: 'Technical Pairing\n',
+            field: 'overview',
         },
         {
-          title: 'Hiring Decision',
-          value: '',
-          field: 'overview'
-
+            title: 'Hiring Decision',
+            value: '',
+            field: 'overview',
         },
         {
-          title: 'Pros and cons',
-          value: '',
-          field: 'pros'
+            title: 'Pros and cons',
+            value: '',
+            field: 'pros',
         },
         {
-          title: 'Did the candidate reach an acceptable solution?',
-          value: '',
-          field: 'other'
+            title: 'Did the candidate reach an acceptable solution?',
+            value: '',
+            field: 'other',
         },
         {
-          title: 'How well did the candidate collaborate and communicate?',
-          value: '',
-          field: 'other'
+            title: 'How well did the candidate collaborate and communicate?',
+            value: '',
+            field: 'other',
         },
         {
-          title: 'Code',
-          value: ''
-              + '```\n'
-              + 'Enclose code in triple backticks\n'
-              + '```',
-          field: 'other'
+            title: 'Code',
+            value: '```\nEnclose code in triple backticks\n```',
+            field: 'other',
         },
         {
-          title: 'Additional Notes',
-          value: '',
-          field: 'notes'
+            title: 'Additional Notes',
+            value: '',
+            field: 'notes',
         },
     ],
     technical_screen: [
         {
-          title: 'Interview Type',
-          value: 'Technical Screen',
-          field: 'overview'
+            title: 'Interview Type',
+            value: 'Technical Screen',
+            field: 'overview',
         },
         {
-          title: 'Hiring Decision',
-          value: '',
-          field: 'overview'
+            title: 'Hiring Decision',
+            value: '',
+            field: 'overview',
         },
         {
-          title: 'Next Steps',
-          value: '',
-          field: 'next-steps'
+            title: 'Next Steps',
+            value: '',
+            field: 'next-steps',
         },
         {
-          title: 'Pros and cons',
-          value: '',
-          field: 'pros'
+            title: 'Pros and cons',
+            value: '',
+            field: 'pros',
         },
         {
-          title: 'Did the candidate reach an acceptable solution?',
-          value: '',
-          field: 'other'
+            title: 'Did the candidate reach an acceptable solution?',
+            value: '',
+            field: 'other',
         },
         {
-          title: 'How well did the candidate collaborate and communicate?',
-          value: '',
-          field: 'other',
+            title: 'How well did the candidate collaborate and communicate?',
+            value: '',
+            field: 'other',
         },
         {
-          title: 'Code',
-          value: '\n'
-              + '```\n'
-              + 'Enclose code in triple backticks\n'
-              + '```',
-          field: 'notes'
+            title: 'Code',
+            value: '\n```\nEnclose code in triple backticks\n```',
+            field: 'notes',
         },
         {
-          title: 'Additional Notes',
-          value: '',
-          field: 'notes'
+            title: 'Additional Notes',
+            value: '',
+            field: 'notes',
         },
     ],
     campus_pairing: [
         {
-          title: 'Interview Type',
-          value: 'Campus Pairing',
-          field: 'overview',
+            title: 'Interview Type',
+            value: 'Campus Pairing',
+            field: 'overview',
         },
         {
-          title: 'Hiring Decision',
-          value: '',
-          field: 'overview',
+            title: 'Hiring Decision',
+            value: '',
+            field: 'overview',
         },
         {
-          title: 'Pros and cons (include Communication, Collaboration, Code Fluency and Analysis)',
-          value: '',
-          field: 'pros'
+            title: 'Pros and cons (include Communication, Collaboration, Code Fluency and Analysis)',
+            value: '',
+            field: 'pros',
         },
         {
-          title: 'Did the candidate reach an acceptable solution? '
-              + 'If not, were they on the right track to completing the problem?',
-          value: '',
-          field: 'other'
+            title: 'Did the candidate reach an acceptable solution? '
+                + 'If not, were they on the right track to completing the problem?',
+            value: '',
+            field: 'other',
         },
         {
-          title: 'Code',
-          value: '\n'
-              + '```<br/>'
-              + 'Enclose code in triple backticks<br/>'
-              + '```',
-          field: 'other'
+            title: 'Code',
+            value: '\n```\nEnclose code in triple backticks\n```',
+            field: 'other',
         },
         {
-          title: 'Additional Notes',
-          value: '',
-          field: 'notes'
+            title: 'Additional Notes',
+            value: '',
+            field: 'notes',
         },
     ],
-    other: [
-    ]
-   };
+    other: [],
+};
 
 const TEMPLATES_OPTION = {
     title: 'Interview Type',
     prompt: 'Select the type of interview',
-    options: ['Technical Pairing', 'Technical Screen', 'Campus Pairing', 'Other']
+    options: ['Technical Pairing', 'Technical Screen', 'Campus Pairing', 'Other'],
 };
 
-function renderInterviewTypeDropdown() {
-    const select = $('#interviewTypes');
-    select.empty();
-    TEMPLATES_OPTION.options.forEach(function(option) {
-        select.append(`<option>${option}</option>`);
-    });
-}
-
-function renderDimensionTable() {
-    const groups = Object.entries(DIMENSION_GROUPS);
-    const headers = groups.map(([name]) => `<th>${name}</th>`).join('');
-    const cells = groups.map(([, dims]) => {
-        const items = dims.map(d => `<li>${d}</li>`).join('');
-        return `<td><ul>${items}</ul></td>`;
-    }).join('');
-    $('#dimensions-table').html(
-        `<table style="border:1px solid black; border-spacing:5px"><tr>${headers}</tr><tr>${cells}</tr></table>`
-    );
-}
-
-$(function() {
-    renderDimensionTable();
-    renderInterviewTypeDropdown();
-    $('#notes-form').on('submit', function() {
-        let noteText = $('#note-text').val();
-        if (noteText == undefined || noteText == '') {
-            return false;
-        }
-
-        takeNote(noteText);
-        $('#note-text').val('');
-        return false;
-    });
-
-    $('#newInterviewBtn').on('click', function() {
-        newInterview(QUESTIONS, FIELDS, $('#interviewTypes')[0].value);
-    });
-
-    $('#clearBtn').on('click', function() {
-        clearNotes();
-    });
-
-    FIELDS.forEach(function(field) {
-        if (localStorage[field] != undefined) {
-            $(`#${field}`).html(localStorage[field]);
-        }
-    });
-
-    renderSavedNotes();
-
-    $( "#note-text" ).autocomplete({
-        autoFocus:true,
-        minLength: 3,
-        source: function(request, response) {
-
-            var regex = new RegExp(/\+*\-*\~?\s*/, 'g')
-            regex.test(request.term);
-            var prefix = request.term.substr(0, regex.lastIndex);
-            var possibleDimension = request.term.replace(/\+*\-*\~?\s*/, '')
-
-            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(possibleDimension), 'i' );
-            response($.grep( AVAILBLE_DIMENSIONS, function( value ) {
-              return matcher.test( value.label || value.value || value) ;
-            }).map(function(value) { return prefix + " " + value + " "; }));
-        }
-    });
-
-     $("#note-text").keydown(function(event) {
-        if(event.keyCode != $.ui.keyCode.TAB) { return true; }
-        $(this).trigger($.Event('keydown'), { keyCode: $.ui.keyCode.ENTER });
-        $(this).autocomplete( "close" );
-        return false;
-    });
-});
-
-function takeNote(text) {
-    var specialChar = Object.keys(SPECIAL_CHARACTERS).find(function(key) {
-        return text.startsWith(key);
-    });
-    if(specialChar) {
-        record(SPECIAL_CHARACTERS[specialChar], text.substr(specialChar.length), PREFIXES[specialChar]);
-    } else {
-        record('notes', text, "<b>" + getTimeStamp() + "</b> - ");
-    }
-}
-
-function record(field, text, prefix="") {
-    let note = "<li>" + prefix + text + "</li>";
-    const elem = $(`#${field}`)
-    elem.append(note);
-    localStorage[field] = elem.html();
-}
-
-function getTimeStamp() {
-    return new Date().toLocaleTimeString();
-}
-
-function clearNotes() {
-    let response = confirm("Are you sure you want to clear your notes?");
-    if (response) {
-        clearFields();
-    }
-}
-
-function clearFields() {
-    FIELDS.forEach(function(field) {
-        localStorage[field] = '';
-        $(`#${field}`).html('');
-    });
-}
-
-function addCandidateName(name) {
-    $('#name').append("<strong>" + name + "</strong>");
-}
-
-function getSavedNotes() {
-    try {
-        return JSON.parse(localStorage.savedNotes || '[]');
-    } catch(e) {
-        return [];
-    }
-}
-
-function renderSavedNotes() {
-    const candidates = getSavedNotes();
-    const html = candidates.map(function(candidate) {
-        const fields = FIELDS.map(function(field) {
-            return candidate.fields[field] || '';
-        }).join('');
-        return '<div class="saved-candidate"><strong>' + candidate.name + '</strong>'
-            + ' <small>' + candidate.timestamp + '</small>'
-            + fields + '</div>';
-    }).join('<hr/>');
-    $('#savedNotes').html(html);
-}
-
-function newInterview(questionMap, fieldNames, interviewType) {
-    let name = prompt("Candidate Name?", "Name");
-    if (name) {
-        const fieldData = {};
-        fieldNames.forEach(function(field) {
-            fieldData[field] = $(`#${field}`).html();
-        });
-        const candidates = getSavedNotes();
-        candidates.push({
-            name: name,
-            timestamp: new Date().toLocaleString(),
-            fields: fieldData,
-        });
-        localStorage.savedNotes = JSON.stringify(candidates);
-        renderSavedNotes();
-
-        clearFields();
-
-        if (interviewType) {
-            populateFields(questionMap, interviewType);
-        }
-
-        addCandidateName(name);
-    }
-}
-
 function keyName(rawName) {
-    return rawName.toLowerCase().replace(/ /g, "_").replace(/&/g, "");
+    return rawName.toLowerCase().replace(/ /g, '_').replace(/&/g, '');
 }
 
-function populateFields(questionMap, interviewType){
-    const questions = questionMap[keyName(interviewType)];
-    for (const question of questions) {
-        record(question.field, "<br/>")
-        record(question.field, '#### ' + question.title)
-        record(question.field,  question.value)
-    }
-}
+createApp({
+    data() {
+        return {
+            FIELDS,
+            DIMENSION_GROUPS,
+            noteText: '',
+            selectedInterviewType: TEMPLATES_OPTION.options[0],
+            fieldItems: Object.fromEntries(FIELDS.map(f => [f, []])),
+            savedNotes: [],
+            acSuggestions: [],
+            acShow: false,
+            acActiveIndex: -1,
+        };
+    },
+
+    computed: {
+        interviewTypes() {
+            return TEMPLATES_OPTION.options;
+        },
+    },
+
+    mounted() {
+        this.loadFromStorage();
+    },
+
+    methods: {
+        loadFromStorage() {
+            FIELDS.forEach(field => {
+                try {
+                    const stored = localStorage.getItem(field);
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        this.fieldItems[field] = Array.isArray(parsed) ? parsed : [];
+                    }
+                } catch (e) {
+                    this.fieldItems[field] = [];
+                }
+            });
+            try {
+                this.savedNotes = JSON.parse(localStorage.getItem('savedNotes') || '[]');
+            } catch (e) {
+                this.savedNotes = [];
+            }
+        },
+
+        saveField(field) {
+            localStorage.setItem(field, JSON.stringify(this.fieldItems[field]));
+        },
+
+        submitNote() {
+            const text = this.noteText.trim();
+            if (!text) return;
+            this.takeNote(text);
+            this.noteText = '';
+            this.acShow = false;
+            this.acSuggestions = [];
+        },
+
+        takeNote(text) {
+            const specialChar = Object.keys(SPECIAL_CHARACTERS).find(key => text.startsWith(key));
+            if (specialChar) {
+                this.record(SPECIAL_CHARACTERS[specialChar], text.substr(specialChar.length).trim(), PREFIXES[specialChar]);
+            } else {
+                this.record('notes', text, `<b>${this.getTimeStamp()}</b> - `);
+            }
+        },
+
+        record(field, text, prefix = '') {
+            this.fieldItems[field].push({ innerHtml: prefix + text });
+            this.saveField(field);
+        },
+
+        getTimeStamp() {
+            return new Date().toLocaleTimeString();
+        },
+
+        clearNotes() {
+            if (confirm('Are you sure you want to clear your notes?')) {
+                this.clearFields();
+            }
+        },
+
+        clearFields() {
+            FIELDS.forEach(field => {
+                this.fieldItems[field] = [];
+                localStorage.removeItem(field);
+            });
+        },
+
+        newInterview() {
+            const name = prompt('Candidate Name?', 'Name');
+            if (!name) return;
+
+            const fieldData = {};
+            FIELDS.forEach(field => {
+                fieldData[field] = [...this.fieldItems[field]];
+            });
+
+            this.savedNotes.push({
+                name,
+                timestamp: new Date().toLocaleString(),
+                fields: fieldData,
+            });
+            localStorage.setItem('savedNotes', JSON.stringify(this.savedNotes));
+
+            this.clearFields();
+
+            if (this.selectedInterviewType) {
+                this.populateFields(this.selectedInterviewType);
+            }
+
+            this.fieldItems['name'].push({ innerHtml: '<strong>' + name + '</strong>' });
+            this.saveField('name');
+        },
+
+        populateFields(interviewType) {
+            const questions = QUESTIONS[keyName(interviewType)];
+            if (!questions) return;
+            for (const question of questions) {
+                this.record(question.field, '<br/>');
+                this.record(question.field, '#### ' + question.title);
+                if (question.value) this.record(question.field, question.value);
+            }
+        },
+
+        normalizeField(value) {
+            if (Array.isArray(value)) return value;
+            if (typeof value === 'string' && value.trim()) {
+                return [{ innerHtml: value }];
+            }
+            return [];
+        },
+
+        updateAutocomplete() {
+            if (this.noteText.length < 3) {
+                this.acSuggestions = [];
+                this.acShow = false;
+                return;
+            }
+
+            const prefixMatch = this.noteText.match(/^[+\-~]*/);
+            const prefix = prefixMatch ? prefixMatch[0] : '';
+            const term = this.noteText.replace(/^[+\-~]*\s*/, '');
+
+            if (!term) {
+                this.acSuggestions = [];
+                this.acShow = false;
+                return;
+            }
+
+            const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const matcher = new RegExp('^' + escaped, 'i');
+            this.acSuggestions = AVAILBLE_DIMENSIONS
+                .filter(d => matcher.test(d))
+                .map(d => (prefix ? prefix + ' ' : '') + d + ' ');
+
+            this.acShow = this.acSuggestions.length > 0;
+            this.acActiveIndex = -1;
+        },
+
+        selectSuggestion(suggestion) {
+            this.noteText = suggestion;
+            this.acShow = false;
+            this.acSuggestions = [];
+            this.$nextTick(() => this.$refs.noteInput.focus());
+        },
+
+        handleKeydown(e) {
+            if (!this.acShow) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                this.acActiveIndex = Math.min(this.acActiveIndex + 1, this.acSuggestions.length - 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                this.acActiveIndex = Math.max(this.acActiveIndex - 1, -1);
+            } else if (e.key === 'Tab') {
+                e.preventDefault();
+                const idx = this.acActiveIndex >= 0 ? this.acActiveIndex : 0;
+                this.selectSuggestion(this.acSuggestions[idx]);
+            } else if (e.key === 'Enter' && this.acActiveIndex >= 0) {
+                e.preventDefault();
+                this.selectSuggestion(this.acSuggestions[this.acActiveIndex]);
+            } else if (e.key === 'Escape') {
+                this.acShow = false;
+                this.acSuggestions = [];
+            }
+        },
+
+        handleBlur() {
+            setTimeout(() => { this.acShow = false; }, 150);
+        },
+    },
+}).mount('#app');

@@ -4,27 +4,52 @@
 		<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
 		<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap-theme.min.css" integrity="sha384-rHyoN1iRsVXV4nD0JutlnGaslCJuC7uwjduW9SVrLvRYooPp2bWYgmgJQIXwl/Sp" crossorigin="anonymous">
 		<link rel="stylesheet" type="text/css" href="css/notes.css">
-		<link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/themes/smoothness/jquery-ui.css">
-		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
-		<script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>
-		<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js" integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
-		<script src='js/notes.js'></script>
+		<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 	</head>
 	<body>
-		<div class="container">
+		<div id="app" class="container">
 			<div class="row">
 				<h1 class="col-lg-4 col-lg-offset-4 heading">Timestamp Notes</h1>
 			</div>
 			<div class="row top-padded">
-				<div id="dimensions-table" class="col-xs-8 col-xs-offset-2"></div>
+				<div class="col-xs-8 col-xs-offset-2">
+					<table style="border:1px solid black; border-spacing:5px">
+						<tr>
+							<th v-for="(dims, group) in DIMENSION_GROUPS" :key="group">{{ group }}</th>
+						</tr>
+						<tr>
+							<td v-for="(dims, group) in DIMENSION_GROUPS" :key="group">
+								<ul>
+									<li v-for="dim in dims" :key="dim">{{ dim }}</li>
+								</ul>
+							</td>
+						</tr>
+					</table>
+				</div>
 			</div>
 			<div class="row top-padded">
-			</div>
-			<div class="row">
-				<div class="col-xs-8 col-xs-offset-2 top-padded">
-					<form id="notes-form">
-						<div class="form-group">
-							<input id='note-text' class="form-control" type="text" placeholder="Start with '+', '++', '-', '--' to add pros and cons, or '=' to add an overview summary."/>
+				<div class="col-xs-8 col-xs-offset-2">
+					<form @submit.prevent="submitNote">
+						<div class="form-group ac-wrapper">
+							<input
+								id="note-text"
+								ref="noteInput"
+								class="form-control"
+								type="text"
+								v-model="noteText"
+								@input="updateAutocomplete"
+								@keydown="handleKeydown"
+								@blur="handleBlur"
+								placeholder="Start with '+', '++', '-', '--' to add pros and cons, or '=' to add an overview summary."
+							/>
+							<ul v-if="acShow" class="ac-dropdown">
+								<li
+									v-for="(suggestion, i) in acSuggestions"
+									:key="i"
+									:class="{ active: i === acActiveIndex }"
+									@mousedown.prevent="selectSuggestion(suggestion)"
+								>{{ suggestion }}</li>
+							</ul>
 						</div>
 						<div class="pull-right">
 							<button type="submit" class="btn btn-primary">Take Note</button>
@@ -33,23 +58,20 @@
 				</div>
 			</div>
 			<div class="row">
-				<div class='well col-xs-8 col-xs-offset-2 top-padded'>
-					<ul class="unf-list" id='name'></ul>
-					<ul class="unf-list" id='overview'></ul>
-					<ul class="unf-list" id='next-steps'></ul>
-					<ul class="unf-list" id='pros'></ul>
-					<ul class="unf-list" id='mehs'></ul>
-					<ul class="unf-list" id='cons'></ul>
-					<ul class="unf-list" id='other'></ul>
-					<ul class="unf-list" id='notes'></ul>
+				<div class="well col-xs-8 col-xs-offset-2 top-padded">
+					<ul v-for="field in FIELDS" :key="field" :id="field" class="unf-list">
+						<li v-for="(item, i) in fieldItems[field]" :key="i" v-html="item.innerHtml"></li>
+					</ul>
 				</div>
 			</div>
 			<div class="row">
 				<div class="col-xs-8 col-xs-offset-2">
 					<div class="pull-right">
-						<select id="interviewTypes"></select>
-						<button id="newInterviewBtn" class="btn btn-primary">New Interview</button>
-						<button id="clearBtn" class="btn btn-danger">Clear Note</button>
+						<select id="interviewTypes" v-model="selectedInterviewType">
+							<option v-for="type in interviewTypes" :key="type">{{ type }}</option>
+						</select>
+						<button class="btn btn-primary" @click="newInterview">New Interview</button>
+						<button class="btn btn-danger" @click="clearNotes">Clear Note</button>
 					</div>
 				</div>
 			</div>
@@ -59,10 +81,19 @@
 				</div>
 			</div>
 			<div class="row">
-				<div class='well col-xs-8 col-xs-offset-2 top-padded'>
-					<div id='savedNotes'></div>
+				<div class="col-xs-8 col-xs-offset-2 top-padded">
+					<div v-for="(candidate, ci) in savedNotes" :key="ci" class="well saved-candidate">
+						<div class="saved-candidate-header">
+							<strong class="saved-candidate-name">{{ candidate.name }}</strong>
+							<span class="label label-default saved-candidate-timestamp">{{ candidate.timestamp }}</span>
+						</div>
+						<ul v-for="field in FIELDS" :key="field" class="unf-list">
+							<li v-for="(item, i) in normalizeField(candidate.fields[field])" :key="i" v-html="item.innerHtml"></li>
+						</ul>
+					</div>
 				</div>
 			</div>
 		</div>
+		<script src="js/notes.js"></script>
 	</body>
 </html>
