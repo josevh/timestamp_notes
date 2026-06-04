@@ -1,20 +1,19 @@
 <html>
 	<head>
 		<title>Timestamp Notes</title>
-		<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
-		<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap-theme.min.css" integrity="sha384-rHyoN1iRsVXV4nD0JutlnGaslCJuC7uwjduW9SVrLvRYooPp2bWYgmgJQIXwl/Sp" crossorigin="anonymous">
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 		<link rel="stylesheet" type="text/css" href="css/notes.css">
 		<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 	</head>
 	<body>
 		<div id="app" class="container">
 			<div class="row">
-				<h1 class="col-lg-4 col-lg-offset-4 heading">Timestamp Notes</h1>
+				<h1 class="col-lg-4 offset-lg-4 text-center">Timestamp Notes</h1>
 			</div>
-			<div class="row top-padded">
-				<div class="col-xs-8 col-xs-offset-2">
-					<table style="border:1px solid black; border-spacing:5px">
-						<tr>
+			<div class="row mt-3">
+				<div class="col-8 offset-2">
+					<table class="table table-bordered">
+						<tr class="table-primary">
 							<th v-for="(dims, group) in DIMENSION_GROUPS" :key="group">{{ group }}</th>
 						</tr>
 						<tr>
@@ -27,20 +26,20 @@
 					</table>
 				</div>
 			</div>
-			<div class="row top-padded">
-				<div class="col-xs-8 col-xs-offset-2">
-					<div class="pull-right">
-						<select id="interviewTypes" class="form-select" v-model="selectedInterviewType">
+			<div class="row mt-3">
+				<div class="col-8 offset-2">
+					<div class="float-end d-flex align-items-center gap-2">
+						<select id="interviewTypes" class="form-select w-auto" v-model="selectedInterviewType">
 							<option v-for="type in interviewTypes" :key="type">{{ type }}</option>
 						</select>
 						<button class="btn btn-primary" @click="newInterview">New Interview</button>
 					</div>
 				</div>
 			</div>
-			<div class="row top-padded">
-				<div class="col-xs-8 col-xs-offset-2">
+			<div class="row mt-3">
+				<div class="col-8 offset-2">
 					<form @submit.prevent="submitNote">
-						<div class="form-group ac-wrapper">
+						<div class="mb-3 position-relative ac-wrapper">
 							<input
 								id="note-text"
 								ref="noteInput"
@@ -62,7 +61,7 @@
 								>{{ suggestion }}</li>
 							</ul>
 						</div>
-						<div class="pull-right">
+						<div class="float-end d-flex gap-2">
 							<button type="button" class="btn btn-danger" :disabled="!currentInterviewName" @click="clearNotes">Clear Note</button>
 							<button type="submit" class="btn btn-primary" :disabled="!currentInterviewName">Take Note</button>
 						</div>
@@ -70,18 +69,18 @@
 				</div>
 			</div>
 			<div class="row">
-				<div class="col-xs-8 col-xs-offset-2 top-padded">
+				<div class="col-8 offset-2 mt-3">
 					<h1>Interviews</h1>
 				</div>
 			</div>
 			<div class="row">
-				<div class="col-xs-8 col-xs-offset-2 top-padded">
-					<div v-for="(interview, ci) in allInterviews" :key="ci" class="well saved-candidate">
-						<div class="saved-candidate-header">
-							<strong class="saved-candidate-name">{{ interview.name }}</strong>
-							<span :class="['label', interview.isCurrent ? 'label-success' : 'label-default', 'saved-candidate-timestamp']">{{ interview.timestamp }}</span>
+				<div class="col-8 offset-2 mt-3">
+					<div v-for="(interview, ci) in allInterviews" :key="ci" class="card card-body mb-3">
+						<div class="d-flex align-items-baseline gap-2 mb-2 pb-2 border-bottom">
+							<strong class="fs-6">{{ interview.name }}</strong>
+							<span :class="['badge', interview.isCurrent ? 'bg-success' : 'bg-secondary', 'saved-candidate-timestamp']">{{ interview.timestamp }}</span>
 						</div>
-						<ul v-for="field in FIELDS" :key="field" class="unf-list">
+						<ul v-for="field in FIELDS" :key="field" class="list-unstyled">
 							<li v-for="(item, i) in normalizeField(interview.fields[field])" :key="i" v-html="item.innerHtml"></li>
 						</ul>
 					</div>
