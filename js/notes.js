@@ -173,117 +173,23 @@ const QUESTIONS = {
           field: 'notes'
         },
     ],
-    qa_architecture: [
-        {
-          title: 'Interview Type',
-          value: 'Q&A Architecture'
-        },
-        {
-          title: 'Hiring Decision',
-          value: ''
-        },
-        {
-          title: 'Pros and cons',
-        },
-        {
-          title: 'Additional Notes',
-          value: 'Optional'
-        },
-    ],
-    qa_past_experience: [
-        {
-          title: 'Interview Type',
-          value: 'Q&A Past Experience'
-        },
-        {
-          title: 'Hiring Decision',
-          value: 'Hire | No Hire | Neutral (discouraged)\n'
-              + '2-3 sentences supporting your decision'
-        },
-        {
-          title: 'Pros and cons',
-          value: '5-8 Pros and cons about the candidate with brief justification when possible. For '
-              + 'example, how well did the candidate perform at technical design, communication, '
-              + 'mentorship, community building, empathy, etc. See go/engrubric\n'
-              + '[++] **Dimension1**: Pro with justification\n'
-              + '[+] **Dimension2**: Pro with justification\n'
-              + '[+] **Dimension3**: Pro with justification\n'
-              + '[-] **Dimension4**: Con with justification\n'
-              + '[-] **Dimension5**: Con with justification'      },
-        {
-          title: 'Additional Notes',
-          value: 'Optional'
-        },
-    ],
-    qa_leadership: [
-        {
-          title: 'Interview Type',
-          value: 'Q&A Leadership'
-        },
-        {
-          title: 'Hiring Decision',
-          value: 'Hire | No Hire | Neutral (discouraged)\n'
-              + '2-3 sentences supporting your decision'
-        },
-        {
-          title: 'Pros and cons',
-          value: 'Pros and cons about the candidate with brief justification when possible. See go/engrubric\n'
-              + '\n'
-              + 'Required:\n'
-              + '[] **Mentorship**: Justification\n'
-              + '[] **Collaboration**: Justification\n'
-              + '[] **Team Effectiveness**: Justification\n'
-              + '\n'
-              + 'Recommended:\n'
-              + '[] **Communication**: Justification\n'
-              + '[] **Community Building**: Justification\n'
-              + '[] **Seeking Divergent Perspectives**: Justification\n'
-              + '[] **Taking Principled Risks**: Justification'      },
-        {
-          title: 'Additional Notes',
-          value: 'Optional'
-        },
-    ],
-    sell: [
-        {
-          title: 'Interview Type',
-          value: 'Sell'
-        },
-        {
-          title: 'Hiring Decision',
-          value: 'Hire | No Hire | Neutral\n'
-              + '2-3 sentences supporting your decision'
-        },
-        {
-          title: 'Additional Notes',
-          value: 'Optional'
-        },
-    ],
-    lunch: [
-        {
-          title: 'Interview Type',
-          value: 'Lunch'
-        },
-        {
-          title: 'Hiring Decision',
-          value: 'Hire | No Hire | Neutral\n'
-              + '2-3 sentences supporting your decision'
-        },
-        {
-          title: 'Additional Notes',
-          value: 'Optional'
-        },
-    ],
     other: [
     ]
    };
 
-    const TEMPLATES_OPTION = {
-        title: 'Interview Type',
-        prompt: 'Select the type of interview',
-        options: ['Technical Pairing', 'Technical Screen', 'Campus Pairing', 'Q&A Architecture',
-            'Q&A Past Experience', 'Q&A Leadership', 'Other']
-    };
+const TEMPLATES_OPTION = {
+    title: 'Interview Type',
+    prompt: 'Select the type of interview',
+    options: ['Technical Pairing', 'Technical Screen', 'Campus Pairing', 'Other']
+};
+
+function renderInterviewTypeDropdown() {
+    const select = $('#interviewTypes');
+    select.empty();
+    TEMPLATES_OPTION.options.forEach(function(option) {
+        select.append(`<option>${option}</option>`);
+    });
+}
 
 function renderDimensionTable() {
     const groups = Object.entries(DIMENSION_GROUPS);
@@ -299,6 +205,7 @@ function renderDimensionTable() {
 
 $(function() {
     renderDimensionTable();
+    renderInterviewTypeDropdown();
     $('#notes-form').on('submit', function() {
         let noteText = $('#note-text').val();
         if (noteText == undefined || noteText == '') {
