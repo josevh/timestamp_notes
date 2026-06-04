@@ -29,6 +29,16 @@
 			</div>
 			<div class="row top-padded">
 				<div class="col-xs-8 col-xs-offset-2">
+					<div class="pull-right">
+						<select id="interviewTypes" class="form-select" v-model="selectedInterviewType">
+							<option v-for="type in interviewTypes" :key="type">{{ type }}</option>
+						</select>
+						<button class="btn btn-primary" @click="newInterview">New Interview</button>
+					</div>
+				</div>
+			</div>
+			<div class="row top-padded">
+				<div class="col-xs-8 col-xs-offset-2">
 					<form @submit.prevent="submitNote">
 						<div class="form-group ac-wrapper">
 							<input
@@ -53,20 +63,10 @@
 							</ul>
 						</div>
 						<div class="pull-right">
+							<button type="button" class="btn btn-danger" :disabled="!currentInterviewName" @click="clearNotes">Clear Note</button>
 							<button type="submit" class="btn btn-primary" :disabled="!currentInterviewName">Take Note</button>
 						</div>
 					</form>
-				</div>
-			</div>
-<div class="row">
-				<div class="col-xs-8 col-xs-offset-2">
-					<div class="pull-right">
-						<select id="interviewTypes" v-model="selectedInterviewType">
-							<option v-for="type in interviewTypes" :key="type">{{ type }}</option>
-						</select>
-						<button class="btn btn-primary" @click="newInterview">New Interview</button>
-						<button class="btn btn-danger" @click="clearNotes">Clear Note</button>
-					</div>
 				</div>
 			</div>
 			<div class="row">
