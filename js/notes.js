@@ -231,9 +231,7 @@ $(function() {
         }
     });
 
-    if (localStorage.savedNotes != undefined) {
-        $('#savedNotes').html(localStorage.savedNotes);
-    }
+    renderSavedNotes();
 
     $( "#note-text" ).autocomplete({
         autoFocus:true,
@@ -300,25 +298,50 @@ function addCandidateName(name) {
     $('#name').append("<strong>" + name + "</strong>");
 }
 
+function getSavedNotes() {
+    try {
+        return JSON.parse(localStorage.savedNotes || '[]');
+    } catch(e) {
+        return [];
+    }
+}
+
+function renderSavedNotes() {
+    const candidates = getSavedNotes();
+    const html = candidates.map(function(candidate) {
+        const fields = FIELDS.map(function(field) {
+            return candidate.fields[field] || '';
+        }).join('');
+        return '<div class="saved-candidate"><strong>' + candidate.name + '</strong>'
+            + ' <small>' + candidate.timestamp + '</small>'
+            + fields + '</div>';
+    }).join('<hr/>');
+    $('#savedNotes').html(html);
+}
+
 function newInterview(questionMap, fieldNames, interviewType) {
     let name = prompt("Candidate Name?", "Name");
     if (name) {
-        fields = "";
+        const fieldData = {};
         fieldNames.forEach(function(field) {
-            fields += $(`#${field}`).html();
+            fieldData[field] = $(`#${field}`).html();
         });
-        note =  fields + "</br>";
-        localStorage.savedNotes += note;
-        $('#savedNotes').append(note);
+        const candidates = getSavedNotes();
+        candidates.push({
+            name: name,
+            timestamp: new Date().toLocaleString(),
+            fields: fieldData,
+        });
+        localStorage.savedNotes = JSON.stringify(candidates);
+        renderSavedNotes();
 
         clearFields();
 
         if (interviewType) {
-            populateFields(questionMap, interviewType)
+            populateFields(questionMap, interviewType);
         }
 
         addCandidateName(name);
-
     }
 }
 
