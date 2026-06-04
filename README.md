@@ -39,11 +39,15 @@ Select an interview type from the dropdown and click **New Interview**. This wil
 3. Clear the active area.
 4. Pre-populate structured prompts for the selected interview type.
 
-Available types: `Technical Pairing`, `Technical Screen`, `Campus Pairing`, `Q&A Architecture`, `Q&A Past Experience`, `Q&A Leadership`, `Sell`, `Lunch`.
+Available types: `Technical Pairing`, `Technical Screen`, `Campus Pairing`, `Other`.
 
 ## Clearing Notes
 
 **Clear Note** wipes the active notes area (with a confirmation prompt). Saved notes are not affected.
+
+## Deleting Interviews
+
+Each interview card has a trash icon (🗑) in the header. Clicking it confirms before deleting. Deleting the current (in-progress) interview also clears the active session.
 
 ## Configuration
 

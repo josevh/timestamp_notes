@@ -15,9 +15,8 @@ Hosted on GitHub Pages via Jekyll: `https://josevh.github.io/timestamp_notes/`
 ```
 timestamp_notes/
 ├── index.html          # Only HTML file — entry point and all UI markup
-├── js/notes.js         # All application logic (constants, state, DOM manipulation)
+├── js/notes.js         # All application logic (constants, Vue app, methods)
 ├── css/notes.css       # Custom styles
-├── fonts/              # Bootstrap 3 Glyphicon font files (do not modify)
 └── _config.yml         # Jekyll config (single line: theme)
 ```
 
@@ -27,12 +26,12 @@ There are no subdirectories to create, no build artifacts, and no package manage
 
 ## Tech Stack
 
-| Layer      | Technology                        |
-|------------|-----------------------------------|
-| HTML       | HTML5, Bootstrap 3.3.7 (via CDN)  |
-| JavaScript | Vanilla JS + jQuery 3.1.1 + jQuery UI 1.12.1 (via CDN) |
-| Storage    | Browser LocalStorage              |
-| Hosting    | GitHub Pages + Jekyll             |
+| Layer      | Technology                                      |
+|------------|-------------------------------------------------|
+| HTML       | HTML5, Bootstrap 5.3.8 + Bootstrap Icons 1.11.3 (via CDN) |
+| JavaScript | Vue 3 (via CDN, `vue.global.prod.js`)           |
+| Storage    | Browser LocalStorage                            |
+| Hosting    | GitHub Pages + Jekyll                           |
 
 All external dependencies are loaded from CDNs in `index.html`. There is **no npm, no webpack, no transpilation**.
 
@@ -78,17 +77,20 @@ There are no automated tests. Manual verification is required:
 | `QUESTIONS`           | Interview-type → field/question templates mapping            |
 | `TEMPLATES_OPTION`    | Metadata for the interview-type selector UI                  |
 
-### Key Functions
+### Key Methods (Vue app)
 
-| Function                                        | What it does                                                  |
-|-------------------------------------------------|---------------------------------------------------------------|
-| `takeNote(text)`                                | Parses input prefix, routes to correct field                  |
-| `record(field, text, prefix)`                   | Appends entry to field with optional prefix; saves to LocalStorage |
-| `getTimeStamp()`                                | Returns locale time string                                    |
-| `clearNotes()` / `clearFields()`                | Wipes session data (with confirmation dialog)                 |
-| `newInterview(questionMap, fieldNames, type)`   | Archives current notes, prompts for candidate name, loads template |
-| `populateFields(questionMap, interviewType)`    | Auto-fills form fields from interview template                |
-| `addCandidateName(name)`                        | Writes candidate name header into the current session         |
+| Method                          | What it does                                                       |
+|---------------------------------|--------------------------------------------------------------------|
+| `takeNote(text)`                | Parses input prefix, routes to correct field                       |
+| `record(field, text, prefix)`   | Appends entry to field with optional prefix; saves to LocalStorage |
+| `getTimeStamp()`                | Returns locale time string                                         |
+| `clearNotes()` / `clearFields()`| Wipes current session data (with confirmation dialog)              |
+| `newInterview()`                | Archives current notes, prompts for candidate name, loads template |
+| `populateFields(interviewType)` | Auto-fills form fields from interview template                     |
+| `deleteInterview(interview)`    | Deletes an interview (current or saved) with confirmation          |
+| `updateAutocomplete()`          | Filters `AVAILBLE_DIMENSIONS` by current input prefix + term       |
+| `selectSuggestion(suggestion)`  | Commits autocomplete selection into the input                      |
+| `loadFromStorage()`             | Hydrates Vue state from LocalStorage on mount                      |
 
 ### LocalStorage Schema
 
@@ -103,30 +105,27 @@ savedNotes                                                      ← archived int
 
 ## Coding Conventions
 
-- **No build pipeline**: Write plain HTML/CSS/ES5-compatible JS. No `import`/`export`, no arrow functions in critical paths unless browser support is confirmed.
-- **jQuery for DOM**: All DOM manipulation uses `$()`. Do not mix in `document.querySelector` without reason.
+- **No build pipeline**: Write plain HTML/CSS/modern JS. No `import`/`export`. The page loads `notes.js` as a plain `<script>` tag — no bundler.
+- **Vue 3 for reactivity and DOM**: All state lives in the Vue `data()` object; all DOM updates go through Vue's template bindings (`v-model`, `v-for`, `@click`, etc.). Do not use `document.querySelector` or direct DOM manipulation.
 - **LocalStorage as source of truth**: After any `record()` call, localStorage is updated immediately. Always use `localStorage.setItem` / `localStorage.getItem`.
-- **Inline event handlers are present in `index.html`**: Some `onclick` handlers live in HTML attributes. Be aware when tracing event flow.
+- **Events in templates**: All event handlers are Vue directives (`@click`, `@submit`, `@input`) in `index.html`. There are no `onclick` HTML attributes.
 - **No formal commit convention**: Commit messages are short and descriptive; no `feat:` / `fix:` prefixes are required.
-- **Typos in constants**: `AVAILBLE_DIMENSIONS` (missing an 'A') is intentional legacy — do not rename unless you update every reference in both `notes.js` and `index.html`.
+- **Typo in constant name**: `AVAILBLE_DIMENSIONS` (missing an 'A') is intentional legacy — do not rename without updating every reference.
 
 ---
 
 ## Interview Templates
 
-The app supports these interview types (keys in the `QUESTIONS` object):
+The app supports these interview types (keys in the `QUESTIONS` object, using snake_case):
 
-- `technical-pairing` — Code + collaboration assessment
-- `technical-screen` — Phone screen with next steps
-- `campus-pairing` — Campus interview variant
-- `qa-architecture` — Architecture Q&A
-- `qa-past-experience` — Experience-focused Q&A
-- `qa-leadership` — Leadership assessment
-- `sell` — Candidate sell interview
-- `lunch` — Informal lunch interview
-- `other` — Free-form custom
+- `technical_pairing` — Code + collaboration assessment
+- `technical_screen` — Phone screen with next steps
+- `campus_pairing` — Campus interview variant
+- `other` — Free-form, no pre-populated prompts
 
-To add a new interview type: add an entry to `QUESTIONS`, add a corresponding entry to `TEMPLATES_OPTION`, and add the `<option>` to the selector in `index.html`.
+The `keyName()` helper converts the dropdown label to the `QUESTIONS` key (lowercase, spaces → underscores, `&` removed).
+
+To add a new interview type: add an entry to `QUESTIONS`, add the display label to `TEMPLATES_OPTION.options`, and the selector will pick it up automatically (no change to `index.html` needed).
 
 ---
 
@@ -147,8 +146,8 @@ To add a new interview type: add an entry to `QUESTIONS`, add a corresponding en
 ## Constraints and Gotchas
 
 - **No sync**: LocalStorage is per-browser. Notes do not travel between devices or browsers.
-- **Data loss is permanent**: `clearNotes()` is irreversible after confirmation. There is no server-side backup.
-- **Bootstrap 3 (legacy)**: The project uses Bootstrap 3.3.7, not Bootstrap 4/5. Use `.col-xs-*` / `.col-md-*` grid classes, not `.col-*`.
-- **CDN dependencies**: If offline, Bootstrap/jQuery won't load. For fully offline use, the CDN links in `index.html` would need to be replaced with local copies.
+- **Data loss is permanent**: `clearNotes()` and `deleteInterview()` are irreversible after confirmation. There is no server-side backup.
+- **Bootstrap 5**: The project uses Bootstrap 5.3.8. Use `.col-*` grid classes (not `.col-xs-*` / `.col-md-*` from Bootstrap 3).
+- **CDN dependencies**: If offline, Bootstrap/Vue won't load. For fully offline use, the CDN links in `index.html` would need to be replaced with local copies.
 - **Single file JS**: All logic is in one file (`js/notes.js`). Do not split into modules without a bundler — the page loads it as a plain `<script>` tag.
 - **Jekyll is only for hosting**: `_config.yml` has one line. Do not add Jekyll Liquid templating to HTML — it will break local file:// usage.
