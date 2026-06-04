@@ -186,6 +186,7 @@ createApp({
             noteText: '',
             selectedInterviewType: TEMPLATES_OPTION.options[0],
             fieldItems: Object.fromEntries(FIELDS.map(f => [f, []])),
+            currentInterviewName: '',
             savedNotes: [],
             acSuggestions: [],
             acShow: false,
@@ -196,6 +197,26 @@ createApp({
     computed: {
         interviewTypes() {
             return TEMPLATES_OPTION.options;
+        },
+
+        allInterviews() {
+            const all = [];
+            if (this.currentInterviewName) {
+                const currentFields = {};
+                FIELDS.forEach(f => {
+                    if (f !== 'name') currentFields[f] = this.fieldItems[f];
+                });
+                all.push({
+                    name: this.currentInterviewName,
+                    timestamp: 'In Progress',
+                    fields: currentFields,
+                    isCurrent: true,
+                });
+            }
+            for (let i = this.savedNotes.length - 1; i >= 0; i--) {
+                all.push(this.savedNotes[i]);
+            }
+            return all;
         },
     },
 
@@ -228,6 +249,7 @@ createApp({
         },
 
         submitNote() {
+            if (!this.currentInterviewName) return;
             const text = this.noteText.trim();
             if (!text) return;
             this.takeNote(text);
@@ -271,18 +293,20 @@ createApp({
             const name = prompt('Candidate Name?', 'Name');
             if (!name) return;
 
-            const fieldData = {};
-            FIELDS.forEach(field => {
-                fieldData[field] = [...this.fieldItems[field]];
-            });
+            if (this.currentInterviewName) {
+                const fieldData = {};
+                FIELDS.forEach(field => {
+                    if (field !== 'name') fieldData[field] = [...this.fieldItems[field]];
+                });
+                this.savedNotes.push({
+                    name: this.currentInterviewName,
+                    timestamp: new Date().toLocaleString(),
+                    fields: fieldData,
+                });
+                localStorage.setItem('savedNotes', JSON.stringify(this.savedNotes));
+            }
 
-            this.savedNotes.push({
-                name,
-                timestamp: new Date().toLocaleString(),
-                fields: fieldData,
-            });
-            localStorage.setItem('savedNotes', JSON.stringify(this.savedNotes));
-
+            this.currentInterviewName = name;
             this.clearFields();
 
             if (this.selectedInterviewType) {
