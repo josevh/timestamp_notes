@@ -6,6 +6,10 @@ th, td {
     font-size: 11px;
 }
 
+.note-entry {
+    white-space: pre-wrap;
+}
+
 .ac-wrapper {
     position: relative;
 }

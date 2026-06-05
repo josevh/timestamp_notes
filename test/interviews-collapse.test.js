@@ -1,45 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { createNotesAppHarness } = require('./helpers/create-notes-app');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8');
-let appConfig;
-
-const context = {
-    Vue: {
-        createApp(config) {
-            appConfig = config;
-            return { mount() {} };
-        },
-    },
-    localStorage: {
-        getItem() { return null; },
-        setItem() {},
-        removeItem() {},
-    },
-    confirm() { return true; },
-    prompt() { return 'Next Candidate'; },
-    setTimeout,
-    Date,
-};
-
-vm.createContext(context);
-vm.runInContext(source, context);
-
-function createInstance() {
-    const instance = appConfig.data();
-    Object.assign(instance, appConfig.methods);
-    Object.entries(appConfig.computed).forEach(([name, getter]) => {
-        Object.defineProperty(instance, name, {
-            get() {
-                return getter.call(instance);
-            },
-        });
-    });
-    return instance;
-}
-
+const { createInstance } = createNotesAppHarness();
 const instance = createInstance();
 const currentInterview = { isCurrent: true, name: 'Current' };
 const savedInterview = { name: 'Saved', timestamp: '6/5/2026, 10:00:00 AM' };
@@ -78,7 +40,7 @@ assert.equal(
 );
 
 instance.currentInterviewType = 'Technical Pairing';
-instance.fieldItems.pros.push({ innerHtml: '[+] Good decomposition' });
+instance.fieldItems.pros.push(instance.createNote('Good decomposition', { marker: '[+]' }));
 instance.selectedInterviewType = 'Campus Pairing';
 instance.newInterview();
 assert.equal(
@@ -91,9 +53,8 @@ assert.equal(
     instance.interviewTypeLabel({
         fields: {
             overview: [
-                { innerHtml: '<br/>' },
-                { innerHtml: '#### Interview Type' },
-                { innerHtml: 'Campus Pairing' },
+                instance.createNote('#### Interview Type', { kind: 'template' }),
+                instance.createNote('Campus Pairing', { kind: 'template' }),
             ],
         },
     }),

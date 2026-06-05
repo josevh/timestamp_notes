@@ -1,6 +1,18 @@
 const { createApp } = Vue;
 
+const STORAGE_SCHEMA_VERSION = 2;
 const FIELDS = ['name', 'overview', 'next-steps', 'pros', 'cons', 'mehs', 'other', 'notes'];
+const NOTE_FIELDS = FIELDS.filter(field => field !== 'name');
+
+const FIELD_LABELS = {
+    overview: 'Overview',
+    'next-steps': 'Next Steps',
+    pros: 'Pros',
+    cons: 'Cons',
+    mehs: 'Mehs',
+    other: 'Other',
+    notes: 'Notes',
+};
 
 const SPECIAL_CHARACTERS = {
     '++': 'pros',
@@ -12,11 +24,11 @@ const SPECIAL_CHARACTERS = {
 };
 
 const PREFIXES = {
-    '+': '[+] ',
-    '++': '[++] ',
-    '-': '[-] ',
+    '+': '[+]',
+    '++': '[++]',
+    '-': '[-]',
     '--': '[--]',
-    '~': '[~] ',
+    '~': '[~]',
     '=': '',
 };
 
@@ -178,19 +190,26 @@ function keyName(rawName) {
     return rawName.toLowerCase().replace(/ /g, '_').replace(/&/g, '');
 }
 
+function createEmptyFields() {
+    return Object.fromEntries(FIELDS.map(f => [f, []]));
+}
+
 createApp({
     data() {
         return {
             FIELDS,
+            NOTE_FIELDS,
             DIMENSION_GROUPS,
             noteText: '',
             selectedInterviewType: TEMPLATES_OPTION.options[0],
-            fieldItems: Object.fromEntries(FIELDS.map(f => [f, []])),
+            fieldItems: createEmptyFields(),
             currentInterviewName: '',
             currentInterviewType: '',
             currentInterviewStartedAt: '',
             savedNotes: [],
             expandedInterviewKeys: [],
+            nextNoteId: 1,
+            copyStatusByInterviewKey: {},
             acSuggestions: [],
             acShow: false,
             acActiveIndex: -1,
@@ -206,10 +225,11 @@ createApp({
             const all = [];
             if (this.currentInterviewName) {
                 const currentFields = {};
-                FIELDS.forEach(f => {
-                    if (f !== 'name') currentFields[f] = this.fieldItems[f];
+                NOTE_FIELDS.forEach(f => {
+                    currentFields[f] = this.fieldItems[f];
                 });
                 all.push({
+                    schemaVersion: STORAGE_SCHEMA_VERSION,
                     name: this.currentInterviewName,
                     interviewType: this.currentInterviewType || this.selectedInterviewType,
                     startedAt: this.currentInterviewStartedAt,
@@ -233,21 +253,28 @@ createApp({
         loadFromStorage() {
             try {
                 const currentInterview = JSON.parse(localStorage.getItem('currentInterview') || 'null');
-                if (currentInterview && currentInterview.status === 'in_progress') {
+                if (
+                    currentInterview
+                    && currentInterview.schemaVersion === STORAGE_SCHEMA_VERSION
+                    && currentInterview.status === 'in_progress'
+                ) {
                     this.currentInterviewName = currentInterview.name || '';
                     this.currentInterviewType = currentInterview.interviewType || '';
                     this.currentInterviewStartedAt = currentInterview.startedAt || '';
-                    FIELDS.forEach(field => {
-                        this.fieldItems[field] = Array.isArray(currentInterview.fields && currentInterview.fields[field])
-                            ? currentInterview.fields[field]
-                            : [];
+                    NOTE_FIELDS.forEach(field => {
+                        this.fieldItems[field] = this.normalizeField(currentInterview.fields && currentInterview.fields[field]);
                     });
+                } else if (currentInterview) {
+                    this.clearCurrentInterview();
                 }
             } catch (e) {
                 this.clearCurrentInterview();
             }
             try {
-                this.savedNotes = JSON.parse(localStorage.getItem('savedNotes') || '[]');
+                const savedNotes = JSON.parse(localStorage.getItem('savedNotes') || '[]');
+                this.savedNotes = Array.isArray(savedNotes)
+                    ? savedNotes.filter(interview => interview && interview.schemaVersion === STORAGE_SCHEMA_VERSION)
+                    : [];
             } catch (e) {
                 this.savedNotes = [];
             }
@@ -263,12 +290,10 @@ createApp({
                 return;
             }
 
-            const fields = {};
-            FIELDS.forEach(field => {
-                if (field !== 'name') fields[field] = [...this.fieldItems[field]];
-            });
+            const fields = this.currentFieldsSnapshot();
 
             localStorage.setItem('currentInterview', JSON.stringify({
+                schemaVersion: STORAGE_SCHEMA_VERSION,
                 name: this.currentInterviewName,
                 interviewType: this.currentInterviewType,
                 startedAt: this.currentInterviewStartedAt,
@@ -291,15 +316,37 @@ createApp({
         takeNote(text) {
             const specialChar = Object.keys(SPECIAL_CHARACTERS).find(key => text.startsWith(key));
             if (specialChar) {
-                this.record(SPECIAL_CHARACTERS[specialChar], text.substr(specialChar.length).trim(), PREFIXES[specialChar]);
+                this.record(SPECIAL_CHARACTERS[specialChar], text.substr(specialChar.length).trim(), {
+                    marker: PREFIXES[specialChar],
+                });
             } else {
-                this.record('notes', text, `<b>${this.getTimeStamp()}</b> - `);
+                this.record('notes', text, {
+                    timestampLabel: this.getTimeStamp(),
+                });
             }
         },
 
-        record(field, text, prefix = '') {
-            this.fieldItems[field].push({ innerHtml: prefix + text });
+        record(field, text, options = {}) {
+            if (!this.fieldItems[field]) return;
+            this.fieldItems[field].push(this.createNote(text, options));
             this.saveField(field);
+        },
+
+        createNote(text, options = {}) {
+            return {
+                id: options.id || this.createNoteId(),
+                text,
+                createdAt: options.createdAt || new Date().toISOString(),
+                marker: options.marker || '',
+                timestampLabel: options.timestampLabel || '',
+                kind: options.kind || 'observation',
+            };
+        },
+
+        createNoteId() {
+            const id = 'note-' + Date.now().toString(36) + '-' + this.nextNoteId.toString(36);
+            this.nextNoteId += 1;
+            return id;
         },
 
         getTimeStamp() {
@@ -344,7 +391,7 @@ createApp({
                 this.populateFields(this.selectedInterviewType);
             }
 
-            this.fieldItems['name'].push({ innerHtml: '<strong>' + name + '</strong>' });
+            this.fieldItems['name'].push(this.createNote(name, { kind: 'template' }));
             this.saveField('name');
         },
 
@@ -352,11 +399,9 @@ createApp({
             if (!this.currentInterviewName) return;
             if (skipConfirmation !== true && !confirm(`Conclude interview for "${this.currentInterviewName}"?`)) return;
 
-            const fields = {};
-            FIELDS.forEach(field => {
-                if (field !== 'name') fields[field] = [...this.fieldItems[field]];
-            });
+            const fields = this.currentFieldsSnapshot();
             this.savedNotes.push({
+                schemaVersion: STORAGE_SCHEMA_VERSION,
                 name: this.currentInterviewName,
                 interviewType: this.currentInterviewType,
                 startedAt: this.currentInterviewStartedAt,
@@ -379,29 +424,122 @@ createApp({
             const questions = QUESTIONS[keyName(interviewType)];
             if (!questions) return;
             for (const question of questions) {
-                this.record(question.field, '<br/>');
-                this.record(question.field, '#### ' + question.title);
-                if (question.value) this.record(question.field, question.value);
+                this.record(question.field, '#### ' + question.title, { kind: 'template' });
+                if (question.value) this.record(question.field, question.value, { kind: 'template' });
             }
         },
 
         normalizeField(value) {
-            if (Array.isArray(value)) return value;
-            if (typeof value === 'string' && value.trim()) {
-                return [{ innerHtml: value }];
-            }
-            return [];
+            if (!Array.isArray(value)) return [];
+            return value.filter(item => item && typeof item.text === 'string').map(item => ({
+                id: item.id || this.createNoteId(),
+                text: item.text,
+                createdAt: item.createdAt || new Date().toISOString(),
+                marker: item.marker || '',
+                timestampLabel: item.timestampLabel || '',
+                kind: item.kind || 'observation',
+            }));
         },
 
         interviewTypeLabel(interview) {
             if (interview.interviewType) return interview.interviewType;
 
             const overview = this.normalizeField(interview.fields && interview.fields.overview);
-            const typeHeadingIndex = overview.findIndex(item => item.innerHtml === '#### Interview Type');
+            const typeHeadingIndex = overview.findIndex(item => item.text === '#### Interview Type');
             const typeItem = overview[typeHeadingIndex + 1];
-            if (typeItem && typeItem.innerHtml.trim()) return typeItem.innerHtml.trim();
+            if (typeItem && typeItem.text.trim()) return typeItem.text.trim();
 
             return 'Interview type unknown';
+        },
+
+        currentFieldsSnapshot() {
+            const fields = {};
+            NOTE_FIELDS.forEach(field => {
+                fields[field] = [...this.fieldItems[field]];
+            });
+            return fields;
+        },
+
+        displayEntry(item) {
+            if (!item) return '';
+            if (item.timestampLabel) return `${item.timestampLabel} - ${item.text}`;
+            if (item.marker) return `${item.marker} ${item.text}`;
+            return item.text;
+        },
+
+        buildInterviewMarkdown(interview) {
+            const lines = [
+                '# ' + interview.name,
+                '',
+                'Interview Type: ' + this.interviewTypeLabel(interview),
+            ];
+
+            if (interview.startedAt) {
+                lines.push('Started: ' + this.formatDateTime(interview.startedAt));
+            }
+
+            lines.push('Status: ' + (interview.isCurrent ? 'In Progress' : 'Concluded'));
+            lines.push('');
+
+            NOTE_FIELDS.forEach(field => {
+                const entries = this.normalizeField(interview.fields && interview.fields[field]);
+                if (entries.length === 0) return;
+
+                lines.push('## ' + FIELD_LABELS[field]);
+                entries.forEach(entry => {
+                    lines.push(this.markdownEntry(entry));
+                });
+                lines.push('');
+            });
+
+            return lines.join('\n').trim() + '\n';
+        },
+
+        markdownEntry(entry) {
+            if (entry.timestampLabel) return `**${entry.timestampLabel}** - ${entry.text}`;
+            if (entry.marker) return `${entry.marker} ${entry.text}`;
+            return entry.text;
+        },
+
+        formatDateTime(value) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return value;
+            return date.toLocaleString();
+        },
+
+        markdownFilename(interview) {
+            const parts = [
+                interview.name || 'interview',
+                this.interviewTypeLabel(interview),
+            ];
+            if (interview.startedAt) {
+                const date = new Date(interview.startedAt);
+                if (!Number.isNaN(date.getTime())) {
+                    parts.push(date.toISOString().slice(0, 10));
+                }
+            }
+            return parts
+                .join('-')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') + '.md';
+        },
+
+        markdownDataUrl(interview) {
+            return 'data:text/markdown;charset=utf-8,' + encodeURIComponent(this.buildInterviewMarkdown(interview));
+        },
+
+        async copyInterviewMarkdown(interview) {
+            const key = this.interviewKey(interview);
+            try {
+                await navigator.clipboard.writeText(this.buildInterviewMarkdown(interview));
+                this.copyStatusByInterviewKey[key] = 'Copied';
+            } catch (e) {
+                this.copyStatusByInterviewKey[key] = 'Copy failed';
+            }
+            setTimeout(() => {
+                delete this.copyStatusByInterviewKey[key];
+            }, 2000);
         },
 
         interviewKey(interview) {
