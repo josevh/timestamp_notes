@@ -7,12 +7,12 @@
 		<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 	</head>
 	<body>
-		<div id="app" class="container">
-			<div class="row">
-				<h1 class="col-lg-4 offset-lg-4 text-center">Timestamp Notes</h1>
+		<div id="app" class="container-md">
+			<div class="row justify-content-center mt-4">
+				<h1 class="col-lg-10 text-center">Timestamp Notes</h1>
 			</div>
-			<div class="row mt-3">
-				<div class="col-8 offset-2">
+			<div class="row justify-content-center mt-3">
+				<div class="col-lg-10">
 					<table class="table table-bordered">
 						<tr class="table-primary">
 							<th v-for="(dims, group) in DIMENSION_GROUPS" :key="group">{{ group }}</th>
@@ -27,8 +27,8 @@
 					</table>
 				</div>
 			</div>
-			<div class="row mt-3">
-				<div class="col-8 offset-2">
+			<div class="row justify-content-center mt-3">
+				<div class="col-lg-10">
 					<div class="float-end d-flex align-items-center gap-2">
 						<select id="interviewTypes" class="form-select w-auto" v-model="selectedInterviewType">
 							<option v-for="type in interviewTypes" :key="type">{{ type }}</option>
@@ -37,8 +37,8 @@
 					</div>
 				</div>
 			</div>
-			<div class="row mt-3">
-				<div class="col-8 offset-2">
+			<div class="row justify-content-center mt-3">
+				<div class="col-lg-10">
 					<form @submit.prevent="submitNote">
 						<div class="mb-3 position-relative ac-wrapper">
 							<input
@@ -69,13 +69,13 @@
 					</form>
 				</div>
 			</div>
-			<div class="row">
-				<div class="col-8 offset-2 mt-3">
+			<div class="row justify-content-center">
+				<div class="col-lg-10 mt-3">
 					<h1>Interviews</h1>
 				</div>
 			</div>
-			<div class="row">
-				<div class="col-8 offset-2 mt-3">
+			<div class="row justify-content-center">
+				<div class="col-lg-10 mt-3">
 					<div v-for="(interview, ci) in allInterviews" :key="ci" class="card card-body mb-3">
 						<div class="d-flex align-items-baseline gap-2 mb-2 pb-2 border-bottom">
 							<strong class="fs-6">{{ interview.name }}</strong>
