@@ -187,7 +187,9 @@ createApp({
             selectedInterviewType: TEMPLATES_OPTION.options[0],
             fieldItems: Object.fromEntries(FIELDS.map(f => [f, []])),
             currentInterviewName: '',
+            currentInterviewType: '',
             savedNotes: [],
+            expandedInterviewKeys: [],
             acSuggestions: [],
             acShow: false,
             acActiveIndex: -1,
@@ -208,6 +210,7 @@ createApp({
                 });
                 all.push({
                     name: this.currentInterviewName,
+                    interviewType: this.currentInterviewType || this.selectedInterviewType,
                     timestamp: 'In Progress',
                     fields: currentFields,
                     isCurrent: true,
@@ -300,6 +303,7 @@ createApp({
                 });
                 this.savedNotes.push({
                     name: this.currentInterviewName,
+                    interviewType: this.currentInterviewType,
                     timestamp: new Date().toLocaleString(),
                     fields: fieldData,
                 });
@@ -307,6 +311,7 @@ createApp({
             }
 
             this.currentInterviewName = name;
+            this.currentInterviewType = this.selectedInterviewType;
             this.clearFields();
 
             if (this.selectedInterviewType) {
@@ -333,6 +338,41 @@ createApp({
                 return [{ innerHtml: value }];
             }
             return [];
+        },
+
+        interviewTypeLabel(interview) {
+            if (interview.interviewType) return interview.interviewType;
+
+            const overview = this.normalizeField(interview.fields && interview.fields.overview);
+            const typeHeadingIndex = overview.findIndex(item => item.innerHtml === '#### Interview Type');
+            const typeItem = overview[typeHeadingIndex + 1];
+            if (typeItem && typeItem.innerHtml.trim()) return typeItem.innerHtml.trim();
+
+            return 'Interview type unknown';
+        },
+
+        interviewKey(interview) {
+            if (interview.isCurrent) return 'current';
+            const savedIndex = this.savedNotes.indexOf(interview);
+            if (savedIndex !== -1) return 'saved-' + savedIndex;
+            return [interview.name, interview.timestamp || 'current'].join('|');
+        },
+
+        isInterviewExpanded(interview) {
+            if (interview.isCurrent) return true;
+            return this.expandedInterviewKeys.includes(this.interviewKey(interview));
+        },
+
+        toggleInterview(interview) {
+            if (interview.isCurrent) return;
+
+            const key = this.interviewKey(interview);
+            const index = this.expandedInterviewKeys.indexOf(key);
+            if (index === -1) {
+                this.expandedInterviewKeys.push(key);
+            } else {
+                this.expandedInterviewKeys.splice(index, 1);
+            }
         },
 
         updateAutocomplete() {

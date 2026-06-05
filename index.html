@@ -76,15 +76,29 @@
 			</div>
 			<div class="row justify-content-center">
 				<div class="col-lg-10 mt-3">
-					<div v-for="(interview, ci) in allInterviews" :key="ci" class="card card-body mb-3">
-						<div class="d-flex align-items-baseline gap-2 mb-2 pb-2 border-bottom">
-							<strong class="fs-6">{{ interview.name }}</strong>
-							<span :class="['badge', interview.isCurrent ? 'bg-success' : 'bg-secondary', 'saved-candidate-timestamp']">{{ interview.timestamp }}</span>
-							<button class="btn btn-sm btn-outline-danger ms-auto" @click="deleteInterview(interview)" title="Delete interview"><i class="bi bi-trash"></i></button>
+					<div v-for="(interview, ci) in allInterviews" :key="interviewKey(interview)" class="card mb-3">
+						<div class="card-body">
+							<div class="d-flex align-items-baseline gap-2">
+								<button
+									class="btn btn-sm btn-outline-secondary"
+									type="button"
+									:disabled="interview.isCurrent"
+									@click="toggleInterview(interview)"
+									:title="isInterviewExpanded(interview) ? 'Collapse interview' : 'Expand interview'"
+								>
+									<i :class="['bi', isInterviewExpanded(interview) ? 'bi-chevron-down' : 'bi-chevron-right']"></i>
+								</button>
+								<strong class="fs-6">{{ interview.name }}</strong>
+								<span class="badge text-bg-info saved-candidate-timestamp">{{ interviewTypeLabel(interview) }}</span>
+								<span :class="['badge', interview.isCurrent ? 'bg-success' : 'bg-secondary', 'saved-candidate-timestamp']">{{ interview.timestamp }}</span>
+								<button class="btn btn-sm btn-outline-danger ms-auto" @click="deleteInterview(interview)" title="Delete interview"><i class="bi bi-trash"></i></button>
+							</div>
 						</div>
-						<ul v-for="field in FIELDS" :key="field" class="list-unstyled">
-							<li v-for="(item, i) in normalizeField(interview.fields[field])" :key="i" v-html="item.innerHtml"></li>
-						</ul>
+						<div v-if="isInterviewExpanded(interview)" class="card-body border-top">
+							<ul v-for="field in FIELDS" :key="field" class="list-unstyled">
+								<li v-for="(item, i) in normalizeField(interview.fields[field])" :key="i" v-html="item.innerHtml"></li>
+							</ul>
+						</div>
 					</div>
 				</div>
 			</div>
