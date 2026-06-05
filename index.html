@@ -33,6 +33,7 @@
 						<select id="interviewTypes" class="form-select w-auto" v-model="selectedInterviewType">
 							<option v-for="type in interviewTypes" :key="type">{{ type }}</option>
 						</select>
+						<button class="btn btn-success" :disabled="!currentInterviewName" @click="concludeInterview()">Conclude Interview</button>
 						<button class="btn btn-primary" @click="newInterview">New Interview</button>
 					</div>
 				</div>

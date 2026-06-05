@@ -188,6 +188,7 @@ createApp({
             fieldItems: Object.fromEntries(FIELDS.map(f => [f, []])),
             currentInterviewName: '',
             currentInterviewType: '',
+            currentInterviewStartedAt: '',
             savedNotes: [],
             expandedInterviewKeys: [],
             acSuggestions: [],
@@ -211,6 +212,7 @@ createApp({
                 all.push({
                     name: this.currentInterviewName,
                     interviewType: this.currentInterviewType || this.selectedInterviewType,
+                    startedAt: this.currentInterviewStartedAt,
                     timestamp: 'In Progress',
                     fields: currentFields,
                     isCurrent: true,
@@ -229,17 +231,21 @@ createApp({
 
     methods: {
         loadFromStorage() {
-            FIELDS.forEach(field => {
-                try {
-                    const stored = localStorage.getItem(field);
-                    if (stored) {
-                        const parsed = JSON.parse(stored);
-                        this.fieldItems[field] = Array.isArray(parsed) ? parsed : [];
-                    }
-                } catch (e) {
-                    this.fieldItems[field] = [];
+            try {
+                const currentInterview = JSON.parse(localStorage.getItem('currentInterview') || 'null');
+                if (currentInterview && currentInterview.status === 'in_progress') {
+                    this.currentInterviewName = currentInterview.name || '';
+                    this.currentInterviewType = currentInterview.interviewType || '';
+                    this.currentInterviewStartedAt = currentInterview.startedAt || '';
+                    FIELDS.forEach(field => {
+                        this.fieldItems[field] = Array.isArray(currentInterview.fields && currentInterview.fields[field])
+                            ? currentInterview.fields[field]
+                            : [];
+                    });
                 }
-            });
+            } catch (e) {
+                this.clearCurrentInterview();
+            }
             try {
                 this.savedNotes = JSON.parse(localStorage.getItem('savedNotes') || '[]');
             } catch (e) {
@@ -248,7 +254,28 @@ createApp({
         },
 
         saveField(field) {
-            localStorage.setItem(field, JSON.stringify(this.fieldItems[field]));
+            this.saveCurrentInterview();
+        },
+
+        saveCurrentInterview() {
+            if (!this.currentInterviewName) {
+                localStorage.removeItem('currentInterview');
+                return;
+            }
+
+            const fields = {};
+            FIELDS.forEach(field => {
+                if (field !== 'name') fields[field] = [...this.fieldItems[field]];
+            });
+
+            localStorage.setItem('currentInterview', JSON.stringify({
+                name: this.currentInterviewName,
+                interviewType: this.currentInterviewType,
+                startedAt: this.currentInterviewStartedAt,
+                updatedAt: new Date().toISOString(),
+                status: 'in_progress',
+                fields,
+            }));
         },
 
         submitNote() {
@@ -282,36 +309,35 @@ createApp({
         clearNotes() {
             if (confirm('Are you sure you want to clear your notes?')) {
                 this.clearFields();
+                this.saveCurrentInterview();
             }
         },
 
         clearFields() {
             FIELDS.forEach(field => {
                 this.fieldItems[field] = [];
-                localStorage.removeItem(field);
             });
         },
 
         newInterview() {
+            let shouldConcludeCurrentInterview = false;
+            if (this.currentInterviewName) {
+                shouldConcludeCurrentInterview = confirm(
+                    `Conclude the in-progress interview for "${this.currentInterviewName}" before starting a new one?`
+                );
+                if (!shouldConcludeCurrentInterview) return;
+            }
+
             const name = prompt('Candidate Name?', 'Name');
             if (!name) return;
 
-            if (this.currentInterviewName) {
-                const fieldData = {};
-                FIELDS.forEach(field => {
-                    if (field !== 'name') fieldData[field] = [...this.fieldItems[field]];
-                });
-                this.savedNotes.push({
-                    name: this.currentInterviewName,
-                    interviewType: this.currentInterviewType,
-                    timestamp: new Date().toLocaleString(),
-                    fields: fieldData,
-                });
-                localStorage.setItem('savedNotes', JSON.stringify(this.savedNotes));
+            if (shouldConcludeCurrentInterview) {
+                this.concludeInterview(true);
             }
 
             this.currentInterviewName = name;
             this.currentInterviewType = this.selectedInterviewType;
+            this.currentInterviewStartedAt = new Date().toISOString();
             this.clearFields();
 
             if (this.selectedInterviewType) {
@@ -320,6 +346,33 @@ createApp({
 
             this.fieldItems['name'].push({ innerHtml: '<strong>' + name + '</strong>' });
             this.saveField('name');
+        },
+
+        concludeInterview(skipConfirmation = false) {
+            if (!this.currentInterviewName) return;
+            if (skipConfirmation !== true && !confirm(`Conclude interview for "${this.currentInterviewName}"?`)) return;
+
+            const fields = {};
+            FIELDS.forEach(field => {
+                if (field !== 'name') fields[field] = [...this.fieldItems[field]];
+            });
+            this.savedNotes.push({
+                name: this.currentInterviewName,
+                interviewType: this.currentInterviewType,
+                startedAt: this.currentInterviewStartedAt,
+                timestamp: new Date().toLocaleString(),
+                fields,
+            });
+            localStorage.setItem('savedNotes', JSON.stringify(this.savedNotes));
+            this.clearCurrentInterview();
+        },
+
+        clearCurrentInterview() {
+            this.currentInterviewName = '';
+            this.currentInterviewType = '';
+            this.currentInterviewStartedAt = '';
+            this.clearFields();
+            localStorage.removeItem('currentInterview');
         },
 
         populateFields(interviewType) {
@@ -438,8 +491,7 @@ createApp({
         deleteInterview(interview) {
             if (!confirm(`Delete interview for "${interview.name}"?`)) return;
             if (interview.isCurrent) {
-                this.currentInterviewName = '';
-                this.clearFields();
+                this.clearCurrentInterview();
             } else {
                 const idx = this.savedNotes.indexOf(interview);
                 if (idx !== -1) {
