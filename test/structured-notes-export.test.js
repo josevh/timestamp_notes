@@ -40,6 +40,32 @@ assert.match(markdown, /## Notes\n\*\*\d{1,2}:\d{2}:\d{2}.*\*\* - Candidate narr
 assert.doesNotMatch(markdown, /## Cons/, 'empty fields should be omitted from Markdown');
 
 assert.equal(
+    structured.entryDisplayKind(structured.createNote('#### Hiring Decision', { kind: 'template' })),
+    'heading',
+    'template Markdown headings should render as HTML headings in the app',
+);
+assert.equal(
+    structured.entryHeadingText(structured.createNote('#### Hiring Decision', { kind: 'template' })),
+    'Hiring Decision',
+    'heading display text should remove Markdown heading markers',
+);
+assert.equal(
+    structured.entryDisplayKind(structured.createNote('```\nfunction add(a, b) {\n    return a + b;\n}\n```', { kind: 'template' })),
+    'code',
+    'fenced code blocks should render as HTML code blocks in the app',
+);
+assert.equal(
+    structured.entryCodeText(structured.createNote('```\nfunction add(a, b) {\n    return a + b;\n}\n```', { kind: 'template' })),
+    'function add(a, b) {\n    return a + b;\n}',
+    'code display text should remove surrounding fences',
+);
+assert.equal(
+    structured.entryDisplayKind(structured.fieldItems.pros[0]),
+    'note',
+    'ordinary observations should render as note rows',
+);
+
+assert.equal(
     structured.markdownFilename({
         name: 'Ada Lovelace!',
         interviewType: 'Technical Pairing',
