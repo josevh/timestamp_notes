@@ -100,15 +100,7 @@
 						</div>
 						<div v-if="isInterviewExpanded(interview)" class="card-body border-top">
 							<ul v-for="field in NOTE_FIELDS" :key="field" class="list-unstyled">
-								<li v-for="item in normalizeField(interview.fields[field])" :key="item.id" class="note-entry">
-									<h2 v-if="entryDisplayKind(item) === 'heading'" class="note-heading">{{ entryHeadingText(item) }}</h2>
-									<pre v-else-if="entryDisplayKind(item) === 'code'" class="note-code"><code>{{ entryCodeText(item) }}</code></pre>
-									<div v-else class="note-row">
-										<span v-if="item.marker" class="badge text-bg-light border note-marker">{{ item.marker }}</span>
-										<span v-if="item.timestampLabel" class="note-timestamp">{{ item.timestampLabel }}</span>
-										<span class="note-text">{{ item.text }}</span>
-									</div>
-								</li>
+								<li v-for="item in normalizeField(interview.fields[field])" :key="item.id" class="note-entry">{{ displayEntry(item) }}</li>
 							</ul>
 						</div>
 					</div>

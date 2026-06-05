@@ -467,25 +467,6 @@ createApp({
             return item.text;
         },
 
-        entryDisplayKind(item) {
-            if (!item || typeof item.text !== 'string') return 'note';
-            if (/^#{1,6}\s+\S/.test(item.text.trim())) return 'heading';
-            if (this.entryCodeText(item) !== null) return 'code';
-            return 'note';
-        },
-
-        entryHeadingText(item) {
-            if (!item || typeof item.text !== 'string') return '';
-            return item.text.trim().replace(/^#{1,6}\s+/, '');
-        },
-
-        entryCodeText(item) {
-            if (!item || typeof item.text !== 'string') return null;
-            const text = item.text.trim();
-            const match = text.match(/^```[^\n]*\n?([\s\S]*?)\n?```$/);
-            return match ? match[1] : null;
-        },
-
         buildInterviewMarkdown(interview) {
             const lines = [
                 '# ' + interview.name,

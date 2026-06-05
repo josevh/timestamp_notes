@@ -7,45 +7,6 @@ th, td {
 }
 
 .note-entry {
-    margin-bottom: 8px;
-}
-
-.note-heading {
-    border-bottom: 1px solid #e9ecef;
-    font-size: 16px;
-    font-weight: 600;
-    margin: 16px 0 8px;
-    padding-bottom: 4px;
-}
-
-.note-code {
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
-    border-radius: 4px;
-    font-size: 13px;
-    margin: 8px 0;
-    padding: 10px 12px;
-    white-space: pre-wrap;
-}
-
-.note-row {
-    align-items: baseline;
-    display: flex;
-    gap: 8px;
-}
-
-.note-marker {
-    flex: 0 0 auto;
-    font-family: monospace;
-}
-
-.note-timestamp {
-    color: #6c757d;
-    flex: 0 0 auto;
-    font-size: 12px;
-}
-
-.note-text {
     white-space: pre-wrap;
 }
 
